@@ -1,0 +1,74 @@
+{
+  "scheme": "kspir (Faster FHE-Based Single-Server PIR)",
+  "variant": null,
+  "parameters_echo": {
+    "database": {
+      "num_records": 16384,
+      "record_bytes": 256
+    },
+    "crypto": {
+      "lattice_dimension": 2048
+    },
+    "benchmark": {
+      "mode": "single",
+      "batch_size": 1
+    }
+  },
+  "phases": {
+    "setup": {
+      "mean_ms": 1099.8,
+      "note": "Server database preprocessing (sampling + BSGS-NTT + CRT encoding)."
+    },
+    "client_offline_download": {
+      "mean_ms": null,
+      "note": "Not separately timed by test-pir. The one-time key material (BSGS auto-keys, packing keys, RGSW query key) is generated but the binary neither times nor sizes its upload/download."
+    },
+    "query_generation": {
+      "mean_ms": 2.618,
+      "note": "Client builds the BSGS RNS query and the RGSW query key."
+    },
+    "server_answer": {
+      "mean_ms": 90.1472,
+      "std_dev_ms": 2.641877495267334,
+      "all_trials_ms": [
+        93.01,
+        88.574,
+        88.089,
+        88.01,
+        93.053
+      ],
+      "num_trials": 5,
+      "note": "Online server response: first-dimension fold + external product + RLWE packing."
+    },
+    "client_extract": {
+      "mean_ms": 0.11779999999999999,
+      "note": "Client decrypts/decodes the packed RLWE response (decrypt_bsgs_total)."
+    }
+  },
+  "communication": {
+    "offline_download_bytes": null,
+    "query_upload_bytes": null,
+    "response_bytes": null
+  },
+  "unmapped_parameters": {
+    "lattice_dimension": {
+      "value": 2048,
+      "note": "Compiled in as N=4096 (src/params.h); changing it requires new precomputed NTT constants and a rebuild. Not forwarded. Requested 2048 != built-in 4096."
+    },
+    "record_bytes": {
+      "value": 256,
+      "note": "Record size is fixed at 8192 B (8 KB), determined by N=4096 and 16-bit plaintext packing. Not forwarded. Requested 256 != fixed 8192."
+    },
+    "batch_size": {
+      "value": 1,
+      "note": "kspir performs single-record retrieval only; batch is not supported. mode='single', batch_size=1 are read but not forwarded."
+    }
+  },
+  "notes": [
+    "num_records=16384 mapped to packing number r=8 (r must be a power of two in [1,4096]; database = r*(N/2) = 16384 entries of 8192 B = 128 MB).",
+    "Built with -march=x86-64-v3. With x86-64-v3 (AVX2) the AVX2 code path in src/crt.cpp is used and the binary is Rosetta-compatible; AVX-512 is only engaged when built with a v4/native target on an AVX-512 host.",
+    "5 independent end-to-end trial(s); each re-runs the full pipeline (preprocessing + query + server answer + decrypt).",
+    "Correctness self-check: recovered result begins with [1,2,3,...] in all trials.",
+    "Communication sizes are not emitted by test-pir, so they are reported as null. Structurally the response is a single RLWE ciphertext (~2*N*8 = 65536 bytes for N=4096); the bulk of the upload is the one-time key-switching/packing key material. Measuring these would require instrumenting the serialization paths."
+  ]
+}

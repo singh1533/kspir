@@ -1,0 +1,32 @@
+id: kspir
+name: kspir
+category: Lattice-based
+image: kspir-bench:latest
+platform: linux/amd64
+adapter: generic
+# Only num_records is actually forwarded to the binary (mapped to the packing
+# number r via the KSPIR_R env var). record_bytes and lattice_dimension are
+# compile-time constants; batch is unsupported.
+honored_params: [num_records]
+supports_batch: false
+fixed_params:
+  lattice_dimension: 4096   # RLWE ring dimension N, compiled into src/params.h
+  record_bytes: 8192        # 8 KB per entry, fixed by N and 16-bit packing
+upstream:
+  repo: mmingluo/kspir
+  ref: main
+notes: >
+  FHE-based single-server PIR (CCS'24) over an RLWE ring of fixed dimension
+  N=4096 using Intel HEXL for NTTs. The benchmark binary is tests/test-pir.
+  Database = r*(N/2) = r*2048 entries of 8 KB each; num_records is mapped to the
+  packing number r, which MUST be a power of two in [1,4096] (the wrapper rounds
+  num_records to the nearest valid r and records the adjustment). record_bytes
+  (8 KB) and lattice_dimension (N=4096) are compile-time constants and are echoed
+  into unmapped_parameters rather than forwarded. Phases measured: setup (server
+  DB preprocessing), query_generation, server_answer (headline: first-dimension
+  fold + external product + RLWE packing), and client_extract (decrypt). The
+  one-time client key material is not separately timed (client_offline_download
+  is null), and communication sizes are not emitted by the binary (reported null).
+  mode/batch_size are read but never forwarded: kspir does single-record retrieval
+  only, so supports_batch is false. Memory scales with r (~67 MB * r for the CRT
+  database alone, e.g. ~1 GB at the default r=16 / 256 MB database).

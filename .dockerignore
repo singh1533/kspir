@@ -1,0 +1,31 @@
+# Build artifacts (rebuilt inside the image)
+build/
+**/build/
+target/
+
+# Benchmark I/O — mounted at runtime, must never bloat the build context
+shared_volume/
+benchmark/
+
+# VCS / editor / OS cruft
+.git/
+.gitignore
+.vscode/
+.DS_Store
+**/.DS_Store
+
+# Docs and large assets not needed to compile (e.g. the paper PDF)
+docs/
+*.pdf
+*.md
+LICENSE
+LICENSE.txt
+
+# Host-side platform metadata (read by the benchmark platform, not the image)
+pir-scheme.yaml
+
+# Auxiliary tooling not used by the build
+pir_estimate/
+
+# Keep wrapper.py in context (it is COPYed into the image)
+!wrapper.py
